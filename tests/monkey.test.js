@@ -43,7 +43,8 @@ async function run(seed) {
     if (i % 5 === 0) await sleep(0);
     const t = (d.querySelector("#app") || d.body).textContent;
     screens.add((d.querySelector("#app h1,#app h2") || { textContent: "?" }).textContent.slice(0, 24));
-    if (/\[object |undefined undefined/.test(t)) { bad.push("texto corrupto ([object …]) en el paso " + i); break; }
+    // la pregunta de JS «[] + {}» tiene «[object Object]» como respuesta legítima: no es un error
+    if (/\[object |undefined undefined/.test(t) && !t.includes("[] + {}")) { bad.push("texto corrupto ([object …]) en el paso " + i); break; }
     const nums = [...d.querySelectorAll("#app .tile, #app .stars, #app .rup, nav, #app .top, #app .hud")].map(x => x.textContent).join(" ");
     if (/NaN|Infinity/.test(nums)) { bad.push("NaN/Infinity en un contador en el paso " + i + ": " + nums.slice(0, 80)); break; }
     const S = JSON.parse(w.eval("JSON.stringify(S)"));

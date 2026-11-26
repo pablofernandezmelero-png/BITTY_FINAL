@@ -15,7 +15,7 @@ M = [
  ("se carga una fuente externa", '<style>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka"><style>'),
  ("se envían cookies", 'credentials:"omit"', 'credentials:"include"'),
  ("sin Referer controlado en la página", '<meta name="referrer" content="no-referrer">', ''),
- ("connect-src abierto", "connect-src https://tewlouwqlpjmrifvhrhz.supabase.co;", "connect-src *;"),
+ ("connect-src abierto", "connect-src https://ytzfirlvbcenailtmpuz.supabase.co;", "connect-src *;"),
  ("se llama a verify sin validar los parámetros", 'if(validParams)verify();', 'verify();'),
  ("un enlace caducado se muestra como éxito", 'if(r.status===403||r.status===401||r.status===404||(j&&j.error_code==="otp_expired"))return show("expired");', 'if(r.status===403)return show("ok");'),
 ]

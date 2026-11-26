@@ -93,7 +93,7 @@ function mkEnv(origin) {
   ok(e.self.claimed === true, "activate: clients.claim");
 
   // otros orígenes (Supabase, fuentes): ni se interceptan ni se guardan
-  const cross = { url: "https://tewlouwqlpjmrifvhrhz.supabase.co/auth/v1/token", method: "GET", mode: "cors" };
+  const cross = { url: "https://ytzfirlvbcenailtmpuz.supabase.co/auth/v1/token", method: "GET", mode: "cors" };
   let handled = false; e.listeners.fetch({ request: cross, respondWith: () => { handled = true; } });
   ok(!handled, "las peticiones a Supabase NO pasan por el service worker");
   const fonts = { url: "https://fonts.gstatic.com/x.woff2", method: "GET", mode: "cors" };

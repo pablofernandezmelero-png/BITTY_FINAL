@@ -55,7 +55,7 @@ const submit = (p, email) => { p.d.getElementById("em").value = email; p.d.query
   const v = p.calls.find(c => c.path === "/auth/v1/verify");
   ok(v && v.body.type === "email" && v.body.token_hash === HASH && Object.keys(v.body).length === 2, "verify se llama con {type, token_hash} (flujo oficial), sin enviar nada más");
   ok(v.headers.apikey.startsWith("sb_publishable_") && !JSON.stringify(p.calls).includes("service_role") && v.credentials === "omit" && v.referrerPolicy === "no-referrer", "usa solo la clave pública, sin cookies y sin Referer");
-  ok(p.calls.every(c => c.host === "tewlouwqlpjmrifvhrhz.supabase.co"), "todas las peticiones van al proyecto de Supabase y a ningún otro dominio");
+  ok(p.calls.every(c => c.host === "ytzfirlvbcenailtmpuz.supabase.co"), "todas las peticiones van al proyecto de Supabase y a ningún otro dominio");
   ok(!p.w.location.search.includes("token_hash") && !p.w.location.href.includes(HASH), "el token se borra de la dirección (no queda en el historial)");
   const lg = p.calls.find(c => c.path === "/auth/v1/logout?scope=local");
   ok(lg && lg.headers.Authorization === "Bearer JWT.TOKEN.SECRET", "la sesión que devuelve Supabase se REVOCA (solo este dispositivo) en vez de conservarse");
@@ -142,7 +142,7 @@ const submit = (p, email) => { p.d.getElementById("em").value = email; p.d.query
   ok(p.d.documentElement.lang === "es" && /¡Correo confirmado!/.test(p.title()), "un idioma no válido o con HTML vuelve a español");
 
   // 8) comprobaciones estáticas del archivo
-  ok(/Content-Security-Policy/.test(HTML) && /default-src 'none'/.test(HTML) && /connect-src https:\/\/tewlouwqlpjmrifvhrhz\.supabase\.co(;|")/.test(HTML), "CSP restrictiva: connect-src solo al proyecto de Supabase");
+  ok(/Content-Security-Policy/.test(HTML) && /default-src 'none'/.test(HTML) && /connect-src https:\/\/ytzfirlvbcenailtmpuz\.supabase\.co(;|")/.test(HTML), "CSP restrictiva: connect-src solo al proyecto de Supabase");
   ok(/name="referrer" content="no-referrer"/.test(HTML) && /name="robots" content="noindex/.test(HTML), "referrer no-referrer (el token no se filtra) y noindex");
   const urls = [...HTML.matchAll(/https?:\/\/[^"'\s)<]+/g)].map(m => m[0]).filter(u => !/w3\.org/.test(u));
   ok(urls.every(u => /supabase\.co|pablofernandezmelero-png\.github\.io/.test(u)), "ningún recurso externo (ni fuentes ni CDNs): " + urls.filter(u => !/supabase\.co|pablofernandezmelero-png\.github\.io/.test(u)));

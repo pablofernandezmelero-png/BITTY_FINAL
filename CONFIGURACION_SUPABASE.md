@@ -2,6 +2,8 @@
 
 Guía para el propietario del proyecto. Nada de esto se ha aplicado todavía en el proyecto real: **lo haces tú**, en el panel de Supabase. No se necesita ninguna clave secreta; basta con iniciar sesión en tu cuenta.
 
+> **Actualización 2026-11-26:** el proyecto antiguo de Supabase se perdió. Se creó uno nuevo, `ytzfirlvbcenailtmpuz` (región eu-west-1), con las migraciones 01–05, 07 y 08 ya aplicadas (la 06, de contenido, no: la app lee las preguntas de su HTML). La app y la página de confirmación apuntan ya al proyecto nuevo. **Pendiente en el panel:** Site URL y Redirect URLs, plantilla «Confirm signup» y activar TOTP (sección 3). Los proyectos gratuitos se pausan tras ~7 días sin actividad.
+
 > Estado real comprobado el 2026-11-04 con la clave pública: existen `progress`, `profiles` y `stats` (con RLS que bloquea al usuario anónimo); **no existen** `xp_events`, `courses`, `categories`, `lessons`, `exercises`, `questions`, `answers` ni la función `award_xp`. Es decir, las migraciones 003–008 están **sin aplicar**.
 
 ## 0. Antes de empezar: comprobar el estado real (solo lectura, no cambia nada)

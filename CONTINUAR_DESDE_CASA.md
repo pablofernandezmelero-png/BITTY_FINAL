@@ -35,7 +35,7 @@ npm test          # ~2.000 comprobaciones; debe terminar sin fallos
 | Fuente de versiones | Releases de GitHub: `build-N` (Android firmada, «latest») y `desktop-latest` (Windows, el título lleva `(build N)`) |
 | Workflows | `.github/workflows/`: *Build Android Release (firmado)* (oficial), *Build Android APK* (depuración, Release preliminar), *Build Bitty Desktop (Windows)*, *Publicar web (GitHub Pages)* (automático al subir `www/**`) |
 | Clave de firma de Android | **Solo** en los 4 *Secrets* del repositorio (`BITTY_KEYSTORE_BASE64`, `BITTY_KEYSTORE_PASSWORD`, `BITTY_KEY_ALIAS`, `BITTY_KEY_PASSWORD`) y en una **copia local del propietario** (carpeta `Bitty-clave-firma` de Descargas, con su `LEEME-IMPORTANTE.txt`). **Hay que llevarse esa carpeta a un sitio seguro (pendrive o gestor de contraseñas): sin ella no se podrán publicar actualizaciones encima de las instaladas.** Huella pública: `71f641f3…c96b`. |
-| Supabase | Proyecto `tewlouwqlpjmrifvhrhz`; solo se usa la clave pública (`sb_publishable_…`) |
+| Supabase | Proyecto `ytzfirlvbcenailtmpuz` (nuevo, 2026-11-26; el anterior se perdió); solo se usa la clave pública (`sb_publishable_…`) |
 | Evidencias (capturas de Android real) | `docs/evidencias/` |
 
 ## 4. Estado resumido

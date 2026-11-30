@@ -58,6 +58,12 @@ ok(/register\("sw\.js"\)/.test(reg), "registra sw.js con ruta relativa");
 
 // ---- el service worker, ejecutado de verdad en un contexto aislado
 const swSrc = fs.readFileSync(R("www", "sw.js"), "utf8");
+// El aviso «nueva versión» de la web depende de que el navegador vea un sw.js DISTINTO en cada publicación (si es idéntico byte a byte,
+// nunca instala uno nuevo y «controllerchange» no se dispara). El workflow estampa el commit en la línea BUILD.
+const pagesYml = fs.readFileSync(R(".github", "workflows", "pages.yml"), "utf8");
+ok(/^const BUILD = "[^"\n]*";/m.test(swSrc), "sw.js tiene una línea BUILD que cambia en cada publicación");
+ok(/sed -i[^\n]*const BUILD[^\n]*GITHUB_SHA[^\n]*www\/sw\.js/.test(pagesYml) && pagesYml.indexOf("www/sw.js") > pagesYml.indexOf("npm test") && pagesYml.indexOf("www/sw.js") < pagesYml.indexOf("upload-pages-artifact"),
+  "el workflow estampa el commit en sw.js después de las pruebas y antes de subir el sitio (cada publicación = sw.js distinto = aviso en la web)");
 function mkEnv(origin) {
   const store = {}; // nombreCaché -> Map(url -> Response-like)
   const listeners = {};

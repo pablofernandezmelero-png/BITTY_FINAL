@@ -41,6 +41,10 @@ jobs:
           npm ci
           npm test
 
+      - name: Marcar la version en el service worker
+        # sw.js debe cambiar en cada publicacion: asi el navegador instala el nuevo y la web avisa de "nueva version".
+        run: sed -i "s|^const BUILD = .*|const BUILD = \"${GITHUB_SHA}\";|" www/sw.js
+
       - name: Configurar Pages
         uses: actions/configure-pages@v5
 

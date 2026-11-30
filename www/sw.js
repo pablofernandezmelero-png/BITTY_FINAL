@@ -3,6 +3,9 @@
    - Red primero (siempre la versión más nueva si hay conexión); sin conexión, la copia guardada.
    - Nunca guarda URLs con token_hash/token (enlaces de confirmación de correo).
    Sube CACHE al cambiar la lista PRECACHE para descartar copias antiguas. */
+// BUILD lo sustituye por el commit el workflow «Publicar web». Así sw.js cambia en CADA publicación, el navegador instala el nuevo
+// y la página avisa de «nueva versión» (si sw.js fuese idéntico, el navegador no vería nada nuevo y no habría aviso).
+const BUILD = "dev";
 const CACHE = "bitty-v1";
 const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 

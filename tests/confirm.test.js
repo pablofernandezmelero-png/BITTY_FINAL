@@ -48,8 +48,29 @@ async function open(query, { verify = "ok", resend = 200, ua = "Mozilla/5.0 (Win
 const submit = (p, email) => { p.d.getElementById("em").value = email; p.d.querySelector("#act form").dispatchEvent(new p.w.Event("submit", { cancelable: true, bubbles: true })); };
 
 (async () => {
+  // 0) retorno por defecto de Supabase (plantilla {{ .ConfirmationURL }}): Supabase ya verificó el enlace en su servidor y redirige
+  //    aquí con los datos en el fragmento (#access_token=…&type=signup). La cuenta YA está confirmada: hay que decirlo, no «Enlace no válido».
+  const JWT = "eyJhbGciOiJIUzI1NiJ9.payload.SIGNATURE_abcdefghijklmnop";
+  let p = await open(`#access_token=${JWT}&expires_in=3600&refresh_token=rt&token_type=bearer&type=signup`); await sleep(60);
+  ok(p.state().includes("ok") && /¡Correo confirmado!/.test(p.title()), "retorno por defecto de Supabase (#access_token…&type=signup): «¡Correo confirmado!». Estado: " + p.state() + " / " + p.title());
+  ok(!p.calls.some(c => c.path === "/auth/v1/verify"), "con el retorno por defecto NO se vuelve a verificar (ya lo hizo Supabase)");
+  const lg0 = p.calls.find(c => c.path === "/auth/v1/logout?scope=local");
+  ok(lg0 && lg0.headers.Authorization === "Bearer " + JWT, "la sesión que llega en el fragmento se revoca (solo este dispositivo): confirmar no inicia sesión");
+  ok(p.w.location.hash === "" && !p.w.location.href.includes(JWT) && !p.w.localStorage.length, "el token se borra de la dirección y no se guarda en localStorage");
+  p = await open(`#access_token=${JWT}&refresh_token=rt&type=email_change`); await sleep(60);
+  ok(p.state().includes("ok"), "cambio de correo por el retorno por defecto: confirmado");
+  p = await open(`#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`); await sleep(60);
+  ok(p.state().includes("warn") && /ya no es válido/.test(p.title()) && !!p.d.querySelector("#act form"), "retorno por defecto con error otp_expired: «ya no es válido» y formulario para pedir enlace nuevo");
+  p = await open(`?error=access_denied&error_code=otp_expired#error_description=x`); await sleep(60);
+  ok(p.state().includes("warn"), "error otp_expired también si llega en la query");
+  p = await open(`#error=server_error&error_code=unexpected_failure&error_description=boom`); await sleep(60);
+  ok(p.state().includes("bad") && /No hemos podido verificar/.test(p.title()) && !p.calls.length, "otro error del servidor en el fragmento: mensaje de error, sin llamadas");
+  for (const [h, why] of [[`#access_token=${JWT}&type=recovery`, "tipo no permitido (recuperación)"], [`#access_token=${JWT}&type=magiclink`, "tipo no permitido (enlace mágico)"], [`#access_token=corto&type=signup`, "token demasiado corto"], [`#access_token=${encodeURIComponent("<script>alert(1)</script>")}aaaaaaaaaaaaaaaaaaaaaaaa&type=signup`, "token con HTML"], [`#access_token=${JWT}&type=<img src=x onerror=1>`, "tipo con HTML"], [`#access_token=${JWT}`, "sin tipo"]]) {
+    p = await open(h); await sleep(40);
+    ok(p.state().includes("bad") && /Enlace no válido/.test(p.title()) && !p.calls.length, `fragmento con ${why}: «Enlace no válido» y sin llamadas a Supabase`);
+  }
   // 1) enlace válido
-  let p = await open(`?token_hash=${HASH}&type=email`);
+  p = await open(`?token_hash=${HASH}&type=email`);
   await sleep(60);
   ok(p.state().includes("ok") && /¡Correo confirmado!/.test(p.title()) && /Ya puedes iniciar sesión/.test(p.msg()), "enlace válido: «¡Correo confirmado!». Estado: " + p.state() + " / " + p.title());
   const v = p.calls.find(c => c.path === "/auth/v1/verify");

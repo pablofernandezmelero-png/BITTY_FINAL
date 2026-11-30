@@ -109,8 +109,14 @@ d.getElementById("foot").textContent=T.foot;
 
 // ---------- parámetros: se leen UNA vez y se borran de la dirección (no quedan en el historial ni en capturas) ----------
 var tokenHash=qs.get("token_hash"), type=qs.get("type");
-try{history.replaceState(null,"",location.pathname+(qs.get("lang")?"?lang="+L:""))}catch(e){}
+// Retorno por defecto de Supabase (plantilla {{ .ConfirmationURL }}): el servidor ya verificó el enlace y redirige aquí con
+// #access_token=…&type=signup (éxito) o #error=…&error_code=otp_expired (fallo). Se leen UNA vez, igual que token_hash.
+var hp=new URLSearchParams((location.hash||"").replace(/^#/,""));
+var rTok=hp.get("access_token"), rType=hp.get("type");
+var rErr=hp.get("error")||qs.get("error"), rCode=hp.get("error_code")||qs.get("error_code");
+try{history.replaceState(null,"",location.pathname+(qs.get("lang")?"?lang="+L:""))}catch(e){}   // borra también el # (contiene una sesión)
 var validParams=typeof tokenHash==="string"&&/^[A-Za-z0-9_-]{16,200}$/.test(tokenHash)&&typeof type==="string"&&Object.prototype.hasOwnProperty.call(TYPES,type);
+var validRedirect=typeof rTok==="string"&&/^[A-Za-z0-9._-]{20,4000}$/.test(rTok)&&typeof rType==="string"&&Object.prototype.hasOwnProperty.call(TYPES,rType);
 
 // ---------- estados ----------
 function show(state){
@@ -189,7 +195,15 @@ function resendForm(){
 }
 
 // ---------- arranque ----------
+function confirmedByRedirect(){
+  // Supabase ya confirmó la cuenta. Igual que en verify(): confirmar NO inicia sesión aquí, así que la sesión recibida se revoca.
+  post("/auth/v1/logout?scope=local",{},{Authorization:"Bearer "+rTok}).catch(function(){});
+  rTok=null;try{sessionStorage.setItem("bitty_confirmed","1")}catch(e){}
+  show("ok");
+}
 if(validParams)verify();
+else if(validRedirect)confirmedByRedirect();
+else if(rCode||rErr)show(rCode==="otp_expired"||rErr==="access_denied"?"expired":"error");
 else{
   var done=false;try{done=sessionStorage.getItem("bitty_confirmed")==="1"}catch(e){}
   show(done?"ok":"invalid");   // recargar tras confirmar muestra de nuevo «confirmado»

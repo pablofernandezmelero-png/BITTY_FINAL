@@ -1,7 +1,7 @@
 "use strict";
 // Bitty para escritorio (Electron). Carga la web desde el protocolo propio app://bitty (archivos de ./www, nunca rutas
 // absolutas) con el renderizador aislado: sin Node, con sandbox, sin menú, permisos denegados y navegación bloqueada.
-const { app, BrowserWindow, protocol, net, shell, session, Menu, ipcMain } = require("electron");
+const { app, BrowserWindow, protocol, net, shell, session, Menu, ipcMain, nativeTheme } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
@@ -26,7 +26,7 @@ function sendDeep(url) {
 function createWindow() {
   win = new BrowserWindow({
     width: 560, height: 900, minWidth: 420, minHeight: 650,
-    title: "Bitty", autoHideMenuBar: true, backgroundColor: "#f4f3ff",
+    title: "Bitty", autoHideMenuBar: true, backgroundColor: nativeTheme.shouldUseDarkColors ? "#120d2b" : "#f4f3ff",
     show: !SMOKE,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

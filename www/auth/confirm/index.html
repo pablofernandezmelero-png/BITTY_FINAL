@@ -8,9 +8,12 @@
 <meta name="theme-color" content="#6d4aff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://ytzfirlvbcenailtmpuz.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Bitty · Confirmación de correo</title>
+<script>try{var t=JSON.parse(localStorage.getItem("bitty")||"{}").theme;if(t===1||t===2){document.documentElement.setAttribute("data-theme",t===2?"dark":"light");if(t===2){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#120d2b")}}}catch(e){}</script>
 <style>
 :root{--bg:#f4f3ff;--fg:#241b5c;--mut:#665f92;--card:#fff;--line:#e3e0f5;--pri:#6d4aff;--pri2:#ff4d8d;--ok:#58cc02;--okd:#3d8c00;--bad:#c02d2d;--warn:#b45309}
-@media(prefers-color-scheme:dark){:root{--bg:#140e2a;--fg:#f5f0ff;--mut:#a79bd0;--card:#221a44;--line:#3a2d6b;--okd:#86efac;--bad:#fca5a5;--warn:#fcd34d}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140e2a;--fg:#f5f0ff;--mut:#a79bd0;--card:#221a44;--line:#3a2d6b;--okd:#86efac;--bad:#fca5a5;--warn:#fcd34d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140e2a;--fg:#f5f0ff;--mut:#a79bd0;--card:#221a44;--line:#3a2d6b;--okd:#86efac;--bad:#fca5a5;--warn:#fcd34d;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--fg);font:600 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));

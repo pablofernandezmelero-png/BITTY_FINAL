@@ -19,5 +19,6 @@ jobs:
           URL: https://ytzfirlvbcenailtmpuz.supabase.co
           KEY: sb_publishable_DKODK77VC9y8WTeqlfX_eA_AvkClTWO
         run: |
-          curl -sS --fail --retry 3 -H "apikey: $KEY" "$URL/rest/v1/progress?select=*&limit=1" -o /dev/null -w "rest: %{http_code}\n"
+          # 401 en REST es normal (anon sin permisos); la peticion llega igual a la API
+          curl -sS --retry 3 -H "apikey: $KEY" "$URL/rest/v1/progress?select=*&limit=1" -o /dev/null -w "rest: %{http_code}\n"
           curl -sS --fail --retry 3 -H "apikey: $KEY" "$URL/auth/v1/health" -o /dev/null -w "auth: %{http_code}\n"

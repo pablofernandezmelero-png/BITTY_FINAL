@@ -1,0 +1,23 @@
+name: Supabase keep-alive
+
+# Peticiones reales a la API de Supabase (la SQL por la API de gestion no cuenta como actividad).
+# shortcut: GitHub desactiva los cron tras 60 dias sin commits en el repo; si pasa, reactivar en Actions o hacer un commit.
+on:
+  schedule:
+    - cron: "17 5 */2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping REST y Auth de Bitty
+        env:
+          URL: https://ytzfirlvbcenailtmpuz.supabase.co
+          KEY: sb_publishable_DKODK77VC9y8WTeqlfX_eA_AvkClTWO
+        run: |
+          curl -sS --fail --retry 3 -H "apikey: $KEY" "$URL/rest/v1/progress?select=*&limit=1" -o /dev/null -w "rest: %{http_code}\n"
+          curl -sS --fail --retry 3 -H "apikey: $KEY" "$URL/auth/v1/health" -o /dev/null -w "auth: %{http_code}\n"

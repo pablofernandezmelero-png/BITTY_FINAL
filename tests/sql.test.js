@@ -2,6 +2,7 @@
 // Simula Supabase con: esquema auth, auth.uid() y los roles anon/authenticated.
 // Comprueba RLS, permisos y la función award_xp. NO prueba GoTrue ni la red.
 const { PGlite } = require("@electric-sql/pglite");
+const { pgcrypto } = require("@electric-sql/pglite/contrib/pgcrypto");
 const fs = require("fs"), path = require("path");
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FALLA: " + m); } };
@@ -10,11 +11,11 @@ const A = "11111111-1111-1111-1111-111111111111", B = "22222222-2222-2222-2222-2
 const uuid = i => "aaaaaaaa-0000-0000-0000-" + String(i).padStart(12, "0");
 
 (async () => {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create schema extensions; create extension pgcrypto with schema extensions; create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), email_confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz); create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as

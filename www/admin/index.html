@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#6d4aff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://ytzfirlvbcenailtmpuz.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Bitty · Administración</title>
+<script>/* shortcut: GitHub Pages no permite cabecera frame-ancestors; esto evita que otra web meta el panel en un iframe (clickjacking). Para cabeceras reales, servir /admin desde Cloudflare. */
+if(top!==self){document.documentElement.innerHTML="";throw 0}</script>
+<style>
+:root{--bg:#f4f3ff;--fg:#241b5c;--mut:#665f92;--card:#fff;--line:#e3e0f5;--pri:#6d4aff;--ok:#2f8a00;--bad:#c02d2d;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#140e2a;--fg:#f5f0ff;--mut:#a79bd0;--card:#221a44;--line:#3a2d6b;--ok:#86efac;--bad:#fca5a5;--warn:#fcd34d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:860px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.mut{color:var(--mut);font-size:14px;margin:0 0 12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+input{width:100%;font:inherit;padding:11px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);margin:6px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;color:#fff;background:var(--pri)}
+button.s{background:none;color:var(--mut);border:2px solid var(--line)}
+button.d{background:var(--bad)}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.bar input{flex:1;min-width:160px;margin:0}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.row:first-child{border-top:0}
+.em{word-break:break-all}
+.sm{font-size:13px;color:var(--mut)}
+.tag{font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;border:1px solid currentColor;margin-left:6px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.act{display:flex;gap:6px}
+.ov{position:fixed;inset:0;background:rgba(10,6,30,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+.ov .card{max-width:420px;width:100%;margin:0}
+summary{cursor:pointer;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Bitty · Administración</h1>
+<p class="mut">Solo administradores con verificación en dos pasos. Los permisos se comprueban en la base de datos.</p>
+<div id="app"></div>
+</main>
+<script>
+const URL_="https://ytzfirlvbcenailtmpuz.supabase.co",KEY="sb_publishable_DKODK77VC9y8WTeqlfX_eA_AvkClTWO",IDLE=10*60*1000;
+let tok=null,users=[],audit=[],filter="all",q="",timer=null,idle=null,msg="",stamp="";
+const $=s=>document.querySelector(s);
+// Enlace de alta de administrador: va en el fragmento (#), que no viaja al servidor; se borra de la barra al leerlo.
+let CONF=(location.hash.match(/^#confirm=([0-9a-f]{64})$/)||[])[1]||null;
+if(location.hash)history.replaceState(null,"",location.pathname);
+const el=(t,p,...k)=>{const e=document.createElement(t);for(const a in p||{})a==="on"?Object.assign(e,p[a]):a==="cls"?e.className=p[a]:e.setAttribute(a,p[a]);k.flat().forEach(c=>e.append(c));return e};
+async function api(path,body,t){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+  try{
+    const r=await fetch(URL_+path,{method:"POST",signal:ac.signal,cache:"no-store",headers:{apikey:KEY,"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify(body||{})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){const e=new Error(j.message||j.msg||j.error_description||("HTTP "+r.status));e.status=r.status;e.code=j.code;throw e}
+    return j;
+  }finally{clearTimeout(to)}
+}
+// Cierre por inactividad: a los 10 min sin tocar nada se borra el token de la memoria.
+function touch(){clearTimeout(idle);if(tok)idle=setTimeout(()=>loginView("Sesión cerrada por inactividad."),IDLE)}
+["pointerdown","keydown","scroll"].forEach(ev=>addEventListener(ev,touch,{passive:true}));
+function loginView(note){
+  clearInterval(timer);clearTimeout(idle);tok=null;users=[];audit=[];msg="";
+  const em=el("input",{type:"email",autocomplete:"username",placeholder:"Correo"}),pw=el("input",{type:"password",autocomplete:"current-password",placeholder:"Contraseña"});
+  const m=el("div",{cls:"sm"},note||"");
+  const go=el("button",{on:{onclick:async()=>{
+    go.disabled=true;m.textContent="Entrando…";
+    try{
+      const r=await api("/auth/v1/token?grant_type=password",{email:em.value.trim(),password:pw.value});
+      pw.value="";
+      const f=((r.user&&r.user.factors)||[]).find(x=>x.factor_type==="totp"&&x.status==="verified");
+      if(!f)return loginView("Esta cuenta no tiene 2FA activado: el panel lo exige. Actívalo en Bitty y vuelve.");
+      mfaView(r,f.id);
+    }catch(e){m.textContent="No se pudo entrar.";go.disabled=false}   // mensaje genérico: no revela si el correo existe
+  }}},"Entrar");
+  pw.onkeydown=e=>{if(e.key==="Enter")go.click()};
+  $("#app").replaceChildren(el("div",{cls:"card"},em,pw,go,m));
+}
+function mfaView(r,fid){
+  const c=el("input",{inputmode:"numeric",maxlength:"7",autocomplete:"one-time-code",placeholder:"Código de 6 dígitos"});
+  const m=el("div",{cls:"sm"},"");
+  const go=el("button",{on:{onclick:async()=>{
+    go.disabled=true;m.textContent="Verificando…";
+    try{
+      const ch=await api("/auth/v1/factors/"+fid+"/challenge",{},r.access_token);
+      const v=await api("/auth/v1/factors/"+fid+"/verify",{challenge_id:ch.id,code:c.value.replace(/\s/g,"")},r.access_token);
+      start(v.access_token);
+    }catch(e){m.textContent="Código incorrecto o caducado.";go.disabled=false}
+  }}},"Verificar");
+  c.onkeydown=e=>{if(e.key==="Enter")go.click()};
+  $("#app").replaceChildren(el("div",{cls:"card"},el("p",{cls:"mut"},"Verificación en dos pasos"),c,go,m));
+  c.focus();
+}
+function confirmAdminView(){
+  const m=el("div",{cls:"sm"},"");
+  const go=el("button",{on:{onclick:async()=>{
+    go.disabled=true;m.textContent="Confirmando…";
+    try{const r=await api("/rest/v1/rpc/admin_confirm",{token:CONF},tok);CONF=null;
+      if(r==="ok")return begin();
+      m.textContent="El enlace no es válido, ha caducado o es de otra cuenta. Pide uno nuevo.";
+    }catch(e){m.textContent="No se pudo: "+e.message}
+    go.disabled=false}}},"Sí, quiero ser administrador");
+  $("#app").replaceChildren(el("div",{cls:"card"},el("p",{},"Has abierto un enlace de alta de administrador. ¿Confirmas que quieres que esta cuenta sea administradora?"),go,el("button",{cls:"s",on:{onclick:()=>{CONF=null;loginView("Alta cancelada.")}}},"Cancelar"),m));
+}
+async function start(t){tok=t;touch();if(CONF)return confirmAdminView();begin()}
+async function begin(){await load(true);clearInterval(timer);timer=setInterval(()=>load(false),20000)}
+async function load(first,force){
+  try{
+    [users,audit]=await Promise.all([api("/rest/v1/rpc/admin_list_users",{},tok),api("/rest/v1/rpc/admin_audit",{},tok)]);
+    stamp=new Date().toLocaleTimeString("es-ES");
+    // el refresco automático no pisa un formulario abierto (clave a medio escribir)
+    if(!first&&!force&&document.querySelector(".ov,details[open]"))return;
+    draw();
+  }catch(e){
+    if(e.status===401||e.status===403||e.code==="42501")return loginView("Sin permisos o sesión caducada.");
+    msg="Error al actualizar: "+e.message;if(first)loginView(msg);else draw();
+  }
+}
+const fmt=d=>d?new Date(d).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"}):"—";
+const isBan=u=>u.banned_until&&new Date(u.banned_until)>new Date();
+const kind=u=>isBan(u)?"ban":(u.confirmed_at?"ok":"pend");
+const RES={ok:"Hecho.",bad_key:"Clave de confirmación incorrecta.",locked:"Demasiados fallos: bloqueado 15 minutos.",no_key:"Aún no hay clave de confirmación: créala abajo.",forbidden:"No se puede actuar sobre un administrador ni sobre ti.",weak:"La clave nueva necesita al menos 12 caracteres."};
+// Ventana con la clave de confirmación; para borrar hay que escribir además el correo exacto.
+function confirmBox(title,needEmail,go){
+  const k=el("input",{type:"password",autocomplete:"off",placeholder:"Clave de confirmación"});
+  const e=needEmail?el("input",{autocomplete:"off",placeholder:"Escribe el correo exacto para confirmar"}):null;
+  const ok=el("button",{cls:"d",on:{onclick:()=>{if(e&&e.value.trim().toLowerCase()!==needEmail.toLowerCase()){e.value="";e.placeholder="No coincide. Escríbelo de nuevo.";return}
+    const key=k.value;k.value="";ov.remove();go(key)}}},"Confirmar");
+  const no=el("button",{cls:"s",on:{onclick:()=>{k.value="";ov.remove()}}},"Cancelar");
+  const ov=el("div",{cls:"ov"},el("div",{cls:"card"},el("p",{},title),e||"",k,el("div",{cls:"bar"},ok,no)));
+  document.body.append(ov);(e||k).focus();
+}
+async function act(fn,body){
+  try{const r=await api("/rest/v1/rpc/"+fn,body,tok);msg=RES[r]||String(r);await load(false,true)}
+  catch(e){msg="No se pudo: "+e.message;draw()}
+}
+function keyForm(){
+  const o=el("input",{type:"password",autocomplete:"off",placeholder:"Clave actual (déjalo vacío si es la primera vez)"}),n=el("input",{type:"password",autocomplete:"new-password",placeholder:"Clave nueva (mínimo 12 caracteres)"});
+  return el("details",{cls:"card"},el("summary",{},"Clave de confirmación"),o,n,el("button",{on:{onclick:async()=>{
+    const a=o.value,b=n.value;o.value=n.value="";
+    try{const r=await api("/rest/v1/rpc/admin_set_key",{old_key:a||null,new_key:b},tok);msg=r==="ok"?"Clave guardada.":RES[r]||r}catch(e){msg="No se pudo: "+e.message}
+    await load(false,true)}}},"Guardar clave"));
+}
+function draw(){
+  const n=k=>users.filter(u=>kind(u)===k).length;
+  const tabs=[["all","Todos ("+users.length+")"],["ok","Confirmados ("+n("ok")+")"],["pend","Pendientes ("+n("pend")+")"],["ban","Bloqueados ("+n("ban")+")"]];
+  const list=users.filter(u=>(filter==="all"||kind(u)===filter)&&(u.email||"").toLowerCase().includes(q));
+  const search=el("input",{id:"q",placeholder:"Buscar correo",value:q,on:{oninput:e=>{q=e.target.value.toLowerCase();draw();const s=$("#q");s.focus();s.setSelectionRange(q.length,q.length)}}});
+  const rows=list.map(u=>{
+    const k=kind(u);
+    const tag=k==="ban"?el("span",{cls:"tag bad"},"Bloqueado"):k==="ok"?el("span",{cls:"tag ok"},"Confirmado"):el("span",{cls:"tag warn"},"Pendiente de confirmar");
+    const acts=el("div",{cls:"act"});
+    if(u.is_admin)acts.append(el("span",{cls:"tag"},"Admin"));
+    else acts.append(
+      el("button",{cls:"s",on:{onclick:()=>confirmBox((k==="ban"?"Desbloquear a ":"Bloquear a ")+u.email,null,key=>act("admin_set_ban",{target:u.id,ban:k!=="ban",key}))}},k==="ban"?"Desbloquear":"Bloquear"),
+      el("button",{cls:"d",on:{onclick:()=>confirmBox("Borrar para siempre a "+u.email+" y todos sus datos. No se puede deshacer.",u.email,key=>act("admin_delete_user",{target:u.id,key}))}},"Borrar"));
+    return el("div",{cls:"row"},el("div",{},el("div",{cls:"em"},u.email||"(sin correo)",tag),el("div",{cls:"sm"},"Alta: "+fmt(u.created_at)+" · Último acceso: "+fmt(u.last_sign_in_at))),acts);
+  });
+  const logRows=audit.map(a=>el("div",{cls:"sm"},fmt(a.at)+" · "+a.action+" · "+(a.target_email||"—")+" · "+a.result));
+  const kf=keyForm();
+  $("#app").replaceChildren(
+    el("div",{cls:"bar"},...tabs.map(([k,t])=>el("button",{cls:"s tab"+(filter===k?" on":""),on:{onclick:()=>{filter=k;draw()}}},t))),
+    el("div",{cls:"bar"},search,el("button",{cls:"s",on:{onclick:()=>load(false,true)}},"Actualizar"),el("button",{cls:"s",on:{onclick:()=>loginView("Sesión cerrada.")}},"Salir")),
+    el("div",{cls:"sm"},(msg?msg+" · ":"")+"Se actualiza solo cada 20 s · última: "+stamp),
+    el("div",{cls:"card"},rows.length?rows:el("div",{cls:"sm"},"Sin resultados.")),
+    kf,
+    el("details",{cls:"card"},el("summary",{},"Registro de acciones"),logRows.length?logRows:el("div",{cls:"sm"},"Aún no hay acciones."))
+  );
+}
+loginView();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 // Base de datos de contenido: aplica las migraciones 005 y 006 en PostgreSQL real (PGlite) y comprueba
 // integridad, idempotencia, coincidencia con la app y permisos (lectura pública, escritura prohibida).
 const { PGlite } = require("@electric-sql/pglite");
+const { pgcrypto } = require("@electric-sql/pglite/contrib/pgcrypto");
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const root = path.join(__dirname, "..");
 let fails = 0, n = 0;
@@ -11,10 +12,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FALLA: " + m); } }
   const chk = cp.spawnSync(process.execPath, [path.join(root, "tools", "export-content.js"), "--check"], { encoding: "utf8" });
   ok(chk.status === 0, "la migración 006 no está al día con la app (node tools/export-content.js)");
 
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
-    create schema auth; create table auth.users (id uuid primary key);
+    create schema auth; create schema extensions; create extension pgcrypto with schema extensions; create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), email_confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz); create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
     grant usage on schema public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
   const dir = path.join(root, "supabase", "migrations");

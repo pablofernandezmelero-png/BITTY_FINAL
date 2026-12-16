@@ -123,7 +123,7 @@ async function load(first,force){
   }
 }
 const fmt=d=>d?new Date(d).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"}):"—";
-const isBan=u=>u.banned_until&&new Date(u.banned_until)>new Date();
+const isBan=u=>!!u.banned_until&&(u.banned_until==="infinity"||new Date(u.banned_until)>new Date());
 const kind=u=>isBan(u)?"ban":(u.confirmed_at?"ok":"pend");
 const RES={ok:"Hecho.",bad_key:"Clave de confirmación incorrecta.",locked:"Demasiados fallos: bloqueado 15 minutos.",no_key:"Aún no hay clave de confirmación: créala abajo.",forbidden:"No se puede actuar sobre un administrador ni sobre ti.",weak:"La clave nueva necesita al menos 12 caracteres."};
 // Ventana con la clave de confirmación; para borrar hay que escribir además el correo exacto.

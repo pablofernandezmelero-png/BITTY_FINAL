@@ -81,7 +81,7 @@ const U = i => "00000000-0000-4000-8000-" + String(i).padStart(12, "0");
   ok(val(await as("authenticated", U(1), "aal2", "select public.admin_set_ban($1, true, 'mala')", [U(2)])) === "bad_key", "clave incorrecta: no bloquea");
   ok((await db.query("select failed from admin_private.secret")).rows[0].failed === 2, "los fallos (el del cambio de clave y este) quedan contados (no se revierte)");
   ok(val(await as("authenticated", U(1), "aal2", "select public.admin_set_ban($1, true, 'clave-muy-larga-1')", [U(2)])) === "ok", "clave correcta: bloquea");
-  ok((await db.query("select banned_until from auth.users where id=$1", [U(2)])).rows[0].banned_until !== null, "el usuario queda bloqueado");
+  ok((await db.query("select banned_until > now() as b from auth.users where id=$1", [U(2)])).rows[0].b === true, "el usuario queda bloqueado con una fecha lejana real (no infinity)");
   ok((await db.query("select count(*)::int c from auth.sessions where user_id=$1", [U(2)])).rows[0].c === 0, "al bloquear se cierran sus sesiones");
   ok(val(await as("authenticated", U(1), "aal2", "select public.admin_set_ban($1, false, 'clave-muy-larga-1')", [U(2)])) === "ok", "desbloquea");
   ok((await db.query("select banned_until from auth.users where id=$1", [U(2)])).rows[0].banned_until === null, "el usuario queda desbloqueado");
